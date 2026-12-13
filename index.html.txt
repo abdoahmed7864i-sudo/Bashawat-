@@ -1,0 +1,1635 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BASHAWAT Orders - نظام إدارة الطلبات</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-page: #0f1117;
+      --bg-card: #171a23;
+      --bg-subtle: #1e2230;
+      --bg-hover: #252b3d;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --border-soft: #2b3144;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --accent-soft: rgba(59, 130, 246, 0.14);
+      --ok-bg: rgba(34, 197, 94, 0.14);
+      --ok-text: #4ade80;
+      --warn-bg: rgba(245, 158, 11, 0.14);
+      --warn-text: #fbbf24;
+
+      /* Row age colors */
+      --age-high-bg: rgba(239, 68, 68, 0.14);
+      --age-high-dot: #ef4444;
+      --age-mid-bg: rgba(245, 158, 11, 0.12);
+      --age-mid-dot: #f59e0b;
+      --age-new-bg: rgba(59, 130, 246, 0.08);
+      --age-new-dot: #3b82f6;
+
+      --radius-md: 12px;
+      --radius-lg: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Cairo', sans-serif;
+      background: var(--bg-page);
+      color: var(--text-main);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+
+    /* Top Bar */
+    .topbar {
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border-soft);
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+
+    .brand-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-badge {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent);
+      color: #93c5fd;
+      font-weight: 800;
+      font-size: 1.1rem;
+      display: grid;
+      place-items: center;
+    }
+
+    .brand-title {
+      font-weight: 800;
+      font-size: 1.05rem;
+    }
+
+    .brand-sub {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .user-pill {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-soft);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+
+    .btn {
+      border: 1px solid var(--border-soft);
+      background: var(--bg-subtle);
+      color: var(--text-main);
+      padding: 8px 13px;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: 0.15s ease;
+    }
+
+    .btn:hover {
+      background: var(--bg-hover);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-soft {
+      background: var(--accent-soft);
+      border-color: rgba(59, 130, 246, 0.35);
+      color: #93c5fd;
+    }
+
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 0.78rem;
+      border-radius: 8px;
+    }
+
+    .copy-mini-btn {
+      border: 1px solid var(--border-soft);
+      background: var(--bg-card);
+      color: #93c5fd;
+      padding: 3px 9px;
+      border-radius: 7px;
+      font-family: inherit;
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .copy-mini-btn:hover {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+    }
+
+    .copy-mini-btn.copied {
+      background: var(--ok-bg);
+      color: var(--ok-text);
+      border-color: rgba(74, 222, 128, 0.4);
+    }
+
+    /* Main Shell: Persistent Right Sidebar + Workspace */
+    .app-shell {
+      display: grid;
+      grid-template-columns: 255px minmax(0, 1fr);
+      min-height: calc(100vh - 64px);
+    }
+
+    .right-sidebar {
+      background: var(--bg-card);
+      border-left: 1px solid var(--border-soft);
+      padding: 14px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+      position: sticky;
+      top: 64px;
+      height: calc(100vh - 64px);
+      overflow-y: auto;
+    }
+
+    .sidebar-section-title {
+      font-size: 0.75rem;
+      font-weight: 800;
+      color: var(--text-muted);
+      padding: 6px 8px;
+      margin-bottom: 4px;
+    }
+
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .nav-item-btn {
+      width: 100%;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-main);
+      padding: 8px 10px;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      text-align: right;
+    }
+
+    .nav-item-btn:hover {
+      background: var(--bg-subtle);
+    }
+
+    .nav-item-btn.active {
+      background: var(--accent-soft);
+      border-color: rgba(59, 130, 246, 0.35);
+      color: #93c5fd;
+    }
+
+    .nav-badge {
+      font-size: 0.74rem;
+      font-weight: 800;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: var(--bg-subtle);
+      color: var(--text-muted);
+    }
+
+    .nav-item-btn.active .nav-badge {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .sidebar-divider {
+      height: 1px;
+      background: var(--border-soft);
+      margin: 10px 0;
+    }
+
+    .sidebar-footer {
+      border-top: 1px solid var(--border-soft);
+      padding-top: 10px;
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .workspace {
+      padding: 16px 20px 40px;
+      max-width: 1200px;
+      width: 100%;
+    }
+
+    .toolbar-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .toolbar-left,
+    .toolbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Protected Stats */
+    .stats-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-lg);
+      padding: 14px 16px;
+      margin-bottom: 14px;
+    }
+
+    .stats-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .stat-box {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      padding: 11px 13px;
+    }
+
+    .stat-label {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    .stat-value {
+      font-size: 1.25rem;
+      font-weight: 800;
+      margin-top: 3px;
+    }
+
+    /* Orders Card */
+    .orders-panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+
+    .panel-head-bar {
+      padding: 12px 14px;
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border-soft);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .search-box {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .search-input {
+      background: var(--bg-card);
+      border: 1px solid var(--border-soft);
+      color: var(--text-main);
+      border-radius: 9px;
+      padding: 7px 11px;
+      font-family: inherit;
+      font-size: 0.84rem;
+      width: 230px;
+    }
+
+    .search-input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    /* Priority / Age Legend Strip */
+    .age-legend-bar {
+      padding: 9px 14px;
+      background: rgba(15, 17, 23, 0.55);
+      border-bottom: 1px solid var(--border-soft);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .legend-items {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 700;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .dot-high { background: var(--age-high-dot); }
+    .dot-mid { background: var(--age-mid-dot); }
+    .dot-new { background: var(--age-new-dot); }
+
+    /* Table */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 740px;
+    }
+
+    th {
+      text-align: right;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      font-weight: 800;
+      padding: 11px 13px;
+      border-bottom: 1px solid var(--border-soft);
+      background: var(--bg-subtle);
+    }
+
+    td {
+      padding: 11px 13px;
+      border-bottom: 1px solid var(--border-soft);
+      font-size: 0.85rem;
+      vertical-align: middle;
+    }
+
+    tr.order-row {
+      cursor: pointer;
+      transition: filter 0.12s ease;
+    }
+
+    tr.order-row.age-high {
+      background: var(--age-high-bg);
+      box-shadow: inset -4px 0 0 var(--age-high-dot);
+    }
+
+    tr.order-row.age-mid {
+      background: var(--age-mid-bg);
+      box-shadow: inset -4px 0 0 var(--age-mid-dot);
+    }
+
+    tr.order-row.age-new {
+      background: var(--age-new-bg);
+      box-shadow: inset -4px 0 0 var(--age-new-dot);
+    }
+
+    tr.order-row:hover {
+      filter: brightness(1.12);
+    }
+
+    .code-badge {
+      font-weight: 800;
+      color: #93c5fd;
+      background: var(--bg-card);
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      padding: 2px 8px;
+      border-radius: 7px;
+      font-size: 0.78rem;
+      display: inline-block;
+    }
+
+    .age-tag {
+      display: inline-block;
+      margin-top: 4px;
+      font-size: 0.7rem;
+      font-weight: 800;
+      padding: 1px 7px;
+      border-radius: 6px;
+    }
+
+    .age-tag-high {
+      background: rgba(239, 68, 68, 0.22);
+      color: #fca5a5;
+    }
+
+    .age-tag-mid {
+      background: rgba(245, 158, 11, 0.22);
+      color: #fcd34d;
+    }
+
+    .age-tag-new {
+      background: rgba(59, 130, 246, 0.22);
+      color: #93c5fd;
+    }
+
+    .qty-center {
+      text-align: center;
+      font-weight: 800;
+      font-size: 0.9rem;
+    }
+
+    .price-muted {
+      color: var(--text-muted);
+      font-weight: 700;
+      font-size: 0.8rem;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 800;
+    }
+
+    .st-new { background: rgba(14, 165, 233, 0.16); color: #7dd3fc; }
+    .st-confirmed { background: var(--accent-soft); color: #93c5fd; }
+    .st-preparing { background: var(--warn-bg); color: var(--warn-text); }
+    .st-shipped { background: rgba(139, 92, 246, 0.16); color: #c4b5fd; }
+    .st-delivered { background: var(--ok-bg); color: var(--ok-text); }
+    .st-returned { background: rgba(239, 68, 68, 0.16); color: #fca5a5; }
+
+    .mini-flag {
+      display: inline-block;
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 6px;
+      margin-top: 4px;
+      margin-left: 4px;
+      background: var(--bg-card);
+      color: var(--text-muted);
+      border: 1px solid var(--border-soft);
+    }
+
+    .mini-flag.done {
+      background: var(--ok-bg);
+      color: var(--ok-text);
+      border-color: rgba(74, 222, 128, 0.35);
+    }
+
+    /* Right Slide-over Order Details Drawer */
+    .right-drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      z-index: 50;
+      display: none;
+      justify-content: flex-end;
+    }
+
+    .right-drawer-backdrop.open {
+      display: flex;
+    }
+
+    .right-drawer {
+      width: 100%;
+      max-width: 450px;
+      height: 100%;
+      background: var(--bg-card);
+      border-left: 1px solid var(--border-soft);
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      box-shadow: -12px 0 32px rgba(0, 0, 0, 0.45);
+    }
+
+    .drawer-top {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border-soft);
+      background: var(--bg-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      position: sticky;
+      top: 0;
+      z-index: 2;
+    }
+
+    .close-x {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      border: 1px solid var(--border-soft);
+      background: var(--bg-card);
+      color: var(--text-main);
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .drawer-content {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .detail-row-card {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      padding: 9px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .detail-meta {
+      min-width: 0;
+    }
+
+    .detail-key {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      font-weight: 700;
+      display: block;
+    }
+
+    .detail-val {
+      font-size: 0.86rem;
+      font-weight: 800;
+      color: var(--text-main);
+      word-break: break-word;
+    }
+
+    .section-box {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      padding: 12px;
+    }
+
+    .toggle-group {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+
+    .design-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .design-box {
+      background: var(--bg-card);
+      border: 1px dashed var(--border-soft);
+      border-radius: 9px;
+      padding: 7px;
+      text-align: center;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+
+    .design-box img {
+      width: 100%;
+      height: 110px;
+      object-fit: cover;
+      border-radius: 7px;
+      margin-top: 5px;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      z-index: 60;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-lg);
+      width: 100%;
+      max-width: 520px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 18px;
+    }
+
+    .modal-title {
+      font-size: 1rem;
+      font-weight: 800;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-bottom: 10px;
+    }
+
+    .form-group.full {
+      grid-column: 1 / -1;
+    }
+
+    label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    input,
+    select,
+    textarea {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-soft);
+      color: var(--text-main);
+      border-radius: 9px;
+      padding: 8px 10px;
+      font-family: inherit;
+      font-size: 0.84rem;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 32px 16px;
+      color: var(--text-muted);
+      font-size: 0.88rem;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    @media (max-width: 900px) {
+      .app-shell {
+        grid-template-columns: 1fr;
+      }
+      .right-sidebar {
+        position: static;
+        height: auto;
+        border-left: none;
+        border-bottom: 1px solid var(--border-soft);
+      }
+      .nav-list {
+        flex-direction: row;
+        flex-wrap: wrap;
+      }
+      .nav-item-btn {
+        width: auto;
+        gap: 6px;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .stats-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+      .search-input {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="brand-box">
+      <div class="brand-badge">B</div>
+      <div>
+        <div class="brand-title">BASHAWAT Orders</div>
+        <div class="brand-sub">إدارة طلبات المادليات • ألوان الأقدمية والنسخ السريع</div>
+      </div>
+    </div>
+
+    <div class="top-actions">
+      <div class="user-pill" id="currentUserBadge">الحساب: Owner (0000)</div>
+      <button class="btn btn-sm btn-soft" id="btnOwnerAccounts" onclick="openAccountsModal()">+ إنشاء حساب موظف</button>
+      <button class="btn btn-sm" onclick="openSwitchAccountModal()">تبديل الحساب</button>
+    </div>
+  </header>
+
+  <div class="app-shell">
+    <!-- Persistent Right Sidebar (القائمة الرئيسية) -->
+    <aside class="right-sidebar">
+      <div>
+        <div class="sidebar-section-title">القائمة الرئيسية</div>
+        <div class="nav-list" id="sidebarNavList">
+          <button type="button" class="nav-item-btn" data-filter="all" onclick="selectSidebarFilter('all')">
+            <span>كل الطلبات</span>
+            <span class="nav-badge" id="sb-count-all">0</span>
+          </button>
+          <button type="button" class="nav-item-btn" data-filter="new" onclick="selectSidebarFilter('new')">
+            <span>طلبات جديدة</span>
+            <span class="nav-badge" id="sb-count-new">0</span>
+          </button>
+          <button type="button" class="nav-item-btn active" data-filter="confirmed" onclick="selectSidebarFilter('confirmed')">
+            <span>تم التأكيد</span>
+            <span class="nav-badge" id="sb-count-confirmed">0</span>
+          </button>
+          <button type="button" class="nav-item-btn" data-filter="preparing" onclick="selectSidebarFilter('preparing')">
+            <span>جاري التجهيز</span>
+            <span class="nav-badge" id="sb-count-preparing">0</span>
+          </button>
+          <button type="button" class="nav-item-btn" data-filter="shipped" onclick="selectSidebarFilter('shipped')">
+            <span>تم الشحن</span>
+            <span class="nav-badge" id="sb-count-shipped">0</span>
+          </button>
+          <button type="button" class="nav-item-btn" data-filter="delivered" onclick="selectSidebarFilter('delivered')">
+            <span>تم التسليم</span>
+            <span class="nav-badge" id="sb-count-delivered">0</span>
+          </button>
+          <button type="button" class="nav-item-btn" data-filter="returned" onclick="selectSidebarFilter('returned')">
+            <span>المرتجعات</span>
+            <span class="nav-badge" id="sb-count-returned">0</span>
+          </button>
+        </div>
+
+        <div class="sidebar-divider"></div>
+        <div class="sidebar-section-title">إدارة</div>
+        <div class="nav-list">
+          <button type="button" class="nav-item-btn" onclick="exportOrdersCsvProtected()">
+            <span>تصدير CSV / Excel</span>
+            <span class="nav-badge">🔒</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="sidebar-footer">
+        <strong>BASHAWAT Orders</strong>
+        <span>نسخة جاهزة للرفع والمزامنة</span>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="workspace">
+      <div class="toolbar-row">
+        <div class="toolbar-left">
+          <button class="btn btn-primary" onclick="openOrderModal()">+ إضافة أوردر جديد</button>
+          <button class="btn" onclick="unlockStatsPrompt()">🔒 الإحصائيات والتقارير</button>
+        </div>
+        <div class="toolbar-right">
+          <span class="price-muted">وضع التخزين الحالي: محلي (LocalStorage)</span>
+        </div>
+      </div>
+
+      <!-- Protected Stats -->
+      <section class="stats-card hidden" id="statsSection">
+        <div class="stats-top">
+          <strong>ملخص الأداء والمبيعات (كود 010062)</strong>
+          <button class="btn btn-sm" onclick="lockStats()">إخفاء</button>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div class="stat-label">إجمالي الأوردرات</div>
+            <div class="stat-value" id="statTotalOrders">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">تم التسليم</div>
+            <div class="stat-value" id="statDeliveredCount">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">المرتجعات</div>
+            <div class="stat-value" id="statReturnedCount">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">إجمالي التحصيل (تم التسليم)</div>
+            <div class="stat-value" id="statCollectedAmount">0 ج.م</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Orders Panel -->
+      <section class="orders-panel">
+        <div class="panel-head-bar">
+          <div>
+            <strong id="activeSectionHeading">تم التأكيد</strong>
+            <span class="price-muted" id="ordersCountSummary"> • عرض 0 من 0 طلب</span>
+          </div>
+
+          <div class="search-box">
+            <input
+              type="text"
+              id="tabSearchInput"
+              class="search-input"
+              placeholder="بحث داخل القسم الحالي..."
+              oninput="renderOrders()"
+            />
+            <button class="btn btn-sm" type="button" onclick="clearTabSearch()">مسح</button>
+          </div>
+        </div>
+
+        <!-- Age Legend Strip -->
+        <div class="age-legend-bar">
+          <span>ألوان الأولوية حسب الأقدمية:</span>
+          <div class="legend-items">
+            <span class="legend-item"><span class="dot dot-high"></span> قديم / أولوية عالية (3 أيام فأكثر)</span>
+            <span class="legend-item"><span class="dot dot-mid"></span> متوسط (1 - 2 يوم)</span>
+            <span class="legend-item"><span class="dot dot-new"></span> جديد (اليوم)</span>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>كود الأوردر</th>
+                <th>اسم العميل</th>
+                <th>رقم الهاتف</th>
+                <th>المحافظة / العنوان</th>
+                <th style="text-align:center;">الكمية</th>
+                <th>السعر</th>
+                <th>حالة الأوردر والتجهيز</th>
+              </tr>
+            </thead>
+            <tbody id="ordersTableBody"></tbody>
+          </table>
+          <div class="empty-state hidden" id="emptyOrdersState">لا توجد أوردرات مطابقة في هذا القسم.</div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Right Slide-over Order Details Drawer -->
+  <aside class="right-drawer-backdrop" id="rightDrawerBackdrop" onclick="handleBackdropClick(event, closeRightDrawer)">
+    <div class="right-drawer" onclick="event.stopPropagation()">
+      <div class="drawer-top">
+        <div>
+          <strong id="drawerTitle">تفاصيل الأوردر</strong>
+          <div class="brand-sub" id="drawerSubtitle"></div>
+        </div>
+        <button class="close-x" onclick="closeRightDrawer()" aria-label="إغلاق">×</button>
+      </div>
+      <div class="drawer-content" id="rightDrawerBody"></div>
+    </div>
+  </aside>
+
+  <!-- Add / Edit Order Modal -->
+  <div class="modal-backdrop" id="orderModalBackdrop" onclick="handleBackdropClick(event, closeOrderModal)">
+    <div class="modal-card" onclick="event.stopPropagation()">
+      <div class="modal-title">
+        <span id="orderModalTitle">إضافة أوردر جديد</span>
+        <button class="close-x" onclick="closeOrderModal()">×</button>
+      </div>
+      <form id="orderForm" onsubmit="saveOrder(event)">
+        <input type="hidden" id="editOrderId" />
+        <div class="form-grid">
+          <div class="form-group">
+            <label>اسم العميل *</label>
+            <input type="text" id="inpCustomerName" required />
+          </div>
+          <div class="form-group">
+            <label>رقم الهاتف *</label>
+            <input type="text" id="inpPhone" required />
+          </div>
+          <div class="form-group">
+            <label>المحافظة *</label>
+            <input type="text" id="inpGovernorate" required />
+          </div>
+          <div class="form-group">
+            <label>الكمية *</label>
+            <input type="number" id="inpQty" min="1" value="1" required />
+          </div>
+          <div class="form-group">
+            <label>السعر (ج.م) *</label>
+            <input type="number" id="inpPrice" min="0" step="0.5" value="0" required />
+          </div>
+          <div class="form-group">
+            <label>حالة الطلب</label>
+            <select id="inpStatus">
+              <option value="new">طلبات جديدة</option>
+              <option value="confirmed">تم التأكيد</option>
+              <option value="preparing">جاري التجهيز</option>
+              <option value="shipped">تم الشحن</option>
+              <option value="delivered">تم التسليم</option>
+              <option value="returned">المرتجعات</option>
+            </select>
+          </div>
+          <div class="form-group full">
+            <label>العنوان بالتفصيل</label>
+            <input type="text" id="inpAddress" />
+          </div>
+          <div class="form-group">
+            <label>صورة تصميم الوش</label>
+            <input type="file" id="inpFrontImg" accept="image/*" onchange="handleImageUpload(event, 'front')" />
+          </div>
+          <div class="form-group">
+            <label>صورة تصميم الضهر</label>
+            <input type="file" id="inpBackImg" accept="image/*" onchange="handleImageUpload(event, 'back')" />
+          </div>
+          <div class="form-group full">
+            <label>ملاحظات إضافية</label>
+            <textarea id="inpNotes" rows="2"></textarea>
+          </div>
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:8px;">
+          <button type="button" class="btn" onclick="closeOrderModal()">إلغاء</button>
+          <button type="submit" class="btn btn-primary">حفظ الأوردر</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Staff Accounts Modal -->
+  <div class="modal-backdrop" id="accountsModalBackdrop" onclick="handleBackdropClick(event, closeAccountsModal)">
+    <div class="modal-card" onclick="event.stopPropagation()">
+      <div class="modal-title">
+        <span>إدارة حسابات الموظفين (خاص بالأونر)</span>
+        <button class="close-x" onclick="closeAccountsModal()">×</button>
+      </div>
+      <form onsubmit="createStaffAccount(event)" style="margin-bottom:12px;">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>اسم الموظف</label>
+            <input type="text" id="staffNameInp" required />
+          </div>
+          <div class="form-group">
+            <label>كود الدخول</label>
+            <input type="text" id="staffCodeInp" required />
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-sm">+ إضافة حساب موظف</button>
+      </form>
+      <div id="staffAccountsList"></div>
+    </div>
+  </div>
+
+  <!-- Switch Account Modal -->
+  <div class="modal-backdrop" id="switchModalBackdrop" onclick="handleBackdropClick(event, closeSwitchAccountModal)">
+    <div class="modal-card" onclick="event.stopPropagation()">
+      <div class="modal-title">
+        <span>تبديل الحساب</span>
+        <button class="close-x" onclick="closeSwitchAccountModal()">×</button>
+      </div>
+      <form onsubmit="loginWithCode(event)">
+        <div class="form-group">
+          <label>أدخل كود الحساب (الأونر: 0000 أو 010062)</label>
+          <input type="password" id="loginCodeInp" required />
+        </div>
+        <button type="submit" class="btn btn-primary">دخول</button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // ضع إعدادات Firebase هنا عند تفعيل المزامنة السحابية:
+    const FIREBASE_CONFIG = {
+      apiKey: "",
+      authDomain: "",
+      databaseURL: "",
+      projectId: "",
+      storageBucket: "",
+      messagingSenderId: "",
+      appId: ""
+    };
+
+    const OWNER_CODES = ["0000", "010062"];
+    const STATS_PIN = "010062";
+    const STORAGE_KEY_ORDERS = "bashawat_orders_v4";
+    const STORAGE_KEY_STAFF = "bashawat_staff_v4";
+    const STORAGE_KEY_SESSION = "bashawat_session_v4";
+
+    const STATUS_META = {
+      new: { text: "طلبات جديدة", cls: "st-new" },
+      confirmed: { text: "تم التأكيد", cls: "st-confirmed" },
+      preparing: { text: "جاري التجهيز", cls: "st-preparing" },
+      shipped: { text: "تم الشحن", cls: "st-shipped" },
+      delivered: { text: "تم التسليم", cls: "st-delivered" },
+      returned: { text: "المرتجعات", cls: "st-returned" }
+    };
+
+    const SIDEBAR_TITLES = {
+      all: "كل الطلبات",
+      new: "طلبات جديدة",
+      confirmed: "تم التأكيد",
+      preparing: "جاري التجهيز",
+      shipped: "تم الشحن",
+      delivered: "تم التسليم",
+      returned: "المرتجعات"
+    };
+
+    let activeFilter = "confirmed";
+    let draftFrontImage = "";
+    let draftBackImage = "";
+
+    function daysAgoFrom(dateStr) {
+      if (!dateStr) return 0;
+      const start = new Date(`${dateStr}T00:00:00`);
+      if (Number.isNaN(start.getTime())) return 0;
+      const now = new Date();
+      return Math.max(0, Math.floor((now.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)));
+    }
+
+    function getOrderAgeInfo(order) {
+      const days = daysAgoFrom(order.createdAt);
+      if (days >= 3) {
+        return { rowCls: "age-high", tagCls: "age-tag-high", label: `قديم (${days} أيام)` };
+      }
+      if (days >= 1) {
+        return { rowCls: "age-mid", tagCls: "age-tag-mid", label: `متوسط (${days} ${days === 1 ? "يوم" : "أيام"})` };
+      }
+      return { rowCls: "age-new", tagCls: "age-tag-new", label: "جديد (اليوم)" };
+    }
+
+    function seedInitialOrders() {
+      const today = new Date().toISOString().slice(0, 10);
+      const twoDaysAgo = new Date(Date.now() - 2 * 86400000).toISOString().slice(0, 10);
+      const fourDaysAgo = new Date(Date.now() - 4 * 86400000).toISOString().slice(0, 10);
+
+      return [
+        {
+          id: "ord_1",
+          code: "BW-40023",
+          customerName: "سارة علي",
+          phone: "01012345678",
+          governorate: "بني سويف",
+          address: "الواسطى - شارع التحرير",
+          qty: 20,
+          price: 1000,
+          status: "confirmed",
+          printed: false,
+          pressed: false,
+          notes: "مادليات خشب وجهين",
+          frontImage: "",
+          backImage: "",
+          createdAt: fourDaysAgo
+        },
+        {
+          id: "ord_2",
+          code: "BW-40024",
+          customerName: "محمود حسن",
+          phone: "01198765432",
+          governorate: "المنيا",
+          address: "أبو قرقاص - المنشأة الفكرية",
+          qty: 12,
+          price: 600,
+          status: "preparing",
+          printed: true,
+          pressed: false,
+          notes: "",
+          frontImage: "",
+          backImage: "",
+          createdAt: twoDaysAgo
+        },
+        {
+          id: "ord_3",
+          code: "BW-40025",
+          customerName: "كريم عادل",
+          phone: "01223344556",
+          governorate: "القاهرة",
+          address: "مدينة نصر",
+          qty: 30,
+          price: 1500,
+          status: "new",
+          printed: false,
+          pressed: false,
+          notes: "",
+          frontImage: "",
+          backImage: "",
+          createdAt: today
+        }
+      ];
+    }
+
+    function getOrders() {
+      const raw = localStorage.getItem(STORAGE_KEY_ORDERS);
+      if (!raw) {
+        const seeded = seedInitialOrders();
+        localStorage.setItem(STORAGE_KEY_ORDERS, JSON.stringify(seeded));
+        return seeded;
+      }
+      return JSON.parse(raw);
+    }
+
+    function setOrders(list) {
+      localStorage.setItem(STORAGE_KEY_ORDERS, JSON.stringify(list));
+      renderAll();
+    }
+
+    function getStaffAccounts() {
+      return JSON.parse(localStorage.getItem(STORAGE_KEY_STAFF) || "[]");
+    }
+
+    function setStaffAccounts(list) {
+      localStorage.setItem(STORAGE_KEY_STAFF, JSON.stringify(list));
+    }
+
+    function getSession() {
+      return JSON.parse(localStorage.getItem(STORAGE_KEY_SESSION) || '{"role":"owner","name":"Owner","code":"0000"}');
+    }
+
+    function setSession(sess) {
+      localStorage.setItem(STORAGE_KEY_SESSION, JSON.stringify(sess));
+      renderSessionUI();
+    }
+
+    function renderSessionUI() {
+      const sess = getSession();
+      const isOwner = sess.role === "owner";
+      document.getElementById("currentUserBadge").textContent =
+        isOwner ? `الحساب: Owner (${sess.code})` : `الحساب: ${sess.name} (${sess.code})`;
+      document.getElementById("btnOwnerAccounts").classList.toggle("hidden", !isOwner);
+      if (!isOwner) lockStats();
+    }
+
+    function selectSidebarFilter(filterKey) {
+      activeFilter = filterKey;
+      document.querySelectorAll("#sidebarNavList .nav-item-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.filter === filterKey);
+      });
+      document.getElementById("activeSectionHeading").textContent = SIDEBAR_TITLES[filterKey] || "الطلبات";
+      renderOrders();
+    }
+
+    function clearTabSearch() {
+      document.getElementById("tabSearchInput").value = "";
+      renderOrders();
+    }
+
+    function generateNextCode(orders) {
+      let maxNum = 40025;
+      orders.forEach((o) => {
+        const m = String(o.code || "").match(/BW-(\d+)/i);
+        if (m) {
+          const n = parseInt(m[1], 10);
+          if (n > maxNum) maxNum = n;
+        }
+      });
+      return `BW-${maxNum + 1}`;
+    }
+
+    function renderSidebarCounts(orders) {
+      document.getElementById("sb-count-all").textContent = orders.length;
+      Object.keys(STATUS_META).forEach((key) => {
+        const el = document.getElementById(`sb-count-${key}`);
+        if (el) el.textContent = orders.filter((o) => o.status === key).length;
+      });
+    }
+
+    function renderStats(orders) {
+      document.getElementById("statTotalOrders").textContent = orders.length;
+      const delivered = orders.filter((o) => o.status === "delivered");
+      const returned = orders.filter((o) => o.status === "returned");
+      const collected = delivered.reduce((sum, o) => sum + Number(o.price || 0), 0);
+      document.getElementById("statDeliveredCount").textContent = delivered.length;
+      document.getElementById("statReturnedCount").textContent = returned.length;
+      document.getElementById("statCollectedAmount").textContent = `${collected.toLocaleString("ar-EG")} ج.م`;
+    }
+
+    function unlockStatsPrompt() {
+      const pin = prompt("أدخل باسورد الإحصائيات والتقارير:");
+      if (pin === null) return;
+      if (pin.trim() === STATS_PIN) {
+        document.getElementById("statsSection").classList.remove("hidden");
+        renderStats(getOrders());
+      } else {
+        alert("الباسورد غير صحيح.");
+      }
+    }
+
+    function lockStats() {
+      document.getElementById("statsSection").classList.add("hidden");
+    }
+
+    function exportOrdersCsvProtected() {
+      const pin = prompt("أدخل باسورد الإدارة لتصدير ملف CSV / Excel:");
+      if (pin === null) return;
+      if (pin.trim() !== STATS_PIN) {
+        alert("الباسورد غير صحيح.");
+        return;
+      }
+
+      const orders = getOrders();
+      const headers = ["كود الأوردر", "اسم العميل", "رقم الهاتف", "المحافظة", "العنوان", "الكمية", "السعر", "الحالة", "تم الطباعة", "تم الكبس", "التاريخ"];
+      const rows = orders.map((o) => [
+        o.code,
+        o.customerName,
+        o.phone,
+        o.governorate,
+        o.address || "",
+        o.qty || 1,
+        o.price || 0,
+        (STATUS_META[o.status] && STATUS_META[o.status].text) || o.status,
+        o.printed ? "نعم" : "لا",
+        o.pressed ? "نعم" : "لا",
+        o.createdAt || ""
+      ]);
+
+      const csvContent = "\uFEFF" + [headers, ...rows]
+        .map((r) => r.map((cell) => `"${String(cell ?? "").replace(/"/g, '""')}"`).join(","))
+        .join("\n");
+
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `bashawat-orders-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function renderOrders() {
+      const allOrders = getOrders();
+      renderSidebarCounts(allOrders);
+      renderStats(allOrders);
+
+      const q = (document.getElementById("tabSearchInput").value || "").trim().toLowerCase();
+      const filtered = allOrders.filter((o) => {
+        if (activeFilter !== "all" && o.status !== activeFilter) return false;
+        if (!q) return true;
+        return (
+          String(o.code || "").toLowerCase().includes(q) ||
+          String(o.customerName || "").toLowerCase().includes(q) ||
+          String(o.phone || "").toLowerCase().includes(q) ||
+          String(o.governorate || "").toLowerCase().includes(q)
+        );
+      });
+
+      document.getElementById("ordersCountSummary").textContent =
+        ` • عرض ${filtered.length} من ${allOrders.length} طلب`;
+
+      const tbody = document.getElementById("ordersTableBody");
+      const emptyEl = document.getElementById("emptyOrdersState");
+
+      if (!filtered.length) {
+        tbody.innerHTML = "";
+        emptyEl.classList.remove("hidden");
+        return;
+      }
+
+      emptyEl.classList.add("hidden");
+      tbody.innerHTML = filtered
+        .map((order) => {
+          const st = STATUS_META[order.status] || STATUS_META.confirmed;
+          const age = getOrderAgeInfo(order);
+          return `
+            <tr class="order-row ${age.rowCls}" onclick="openRightDrawer('${order.id}')">
+              <td>
+                <span class="code-badge">${escapeHtml(order.code)}</span>
+                <div><span class="age-tag ${age.tagCls}">${age.label}</span></div>
+              </td>
+              <td style="font-weight:800;">${escapeHtml(order.customerName)}</td>
+              <td class="price-muted">${escapeHtml(order.phone)}</td>
+              <td>
+                <div>${escapeHtml(order.governorate)}</div>
+                <div class="price-muted">${escapeHtml(order.address || "-")}</div>
+              </td>
+              <td class="qty-center">${Number(order.qty || 1)}</td>
+              <td class="price-muted">${Number(order.price || 0).toLocaleString("ar-EG")} ج.م</td>
+              <td>
+                <span class="status-pill ${st.cls}">${st.text}</span>
+                <div>
+                  <span class="mini-flag ${order.printed ? "done" : ""}">تم الطباعة: ${order.printed ? "✓" : "—"}</span>
+                  <span class="mini-flag ${order.pressed ? "done" : ""}">تم الكبس: ${order.pressed ? "✓" : "—"}</span>
+                </div>
+              </td>
+            </tr>
+          `;
+        })
+        .join("");
+    }
+
+    function copySingleField(text, btnEl) {
+      const value = String(text || "");
+      const onSuccess = () => {
+        if (!btnEl) return;
+        const oldText = btnEl.textContent;
+        btnEl.textContent = "تم النسخ ✓";
+        btnEl.classList.add("copied");
+        setTimeout(() => {
+          btnEl.textContent = oldText;
+          btnEl.classList.remove("copied");
+        }, 1200);
+      };
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(value).then(onSuccess).catch(() => fallbackCopy(value, onSuccess));
+      } else {
+        fallbackCopy(value, onSuccess);
+      }
+    }
+
+    function fallbackCopy(value, cb) {
+      const ta = document.createElement("textarea");
+      ta.value = value;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+      if (cb) cb();
+    }
+
+    function buildCopyRow(label, rawValue, displayValue) {
+      const safeAttr = escapeHtml(rawValue);
+      const safeDisplay = escapeHtml(displayValue !== undefined ? displayValue : rawValue);
+      return `
+        <div class="detail-row-card">
+          <div class="detail-meta">
+            <span class="detail-key">${escapeHtml(label)}</span>
+            <span class="detail-val">${safeDisplay || "-"}</span>
+          </div>
+          <button type="button" class="copy-mini-btn" data-copy="${safeAttr}" onclick="copySingleField(this.dataset.copy, this)">نسخ</button>
+        </div>
+      `;
+    }
+
+    function openRightDrawer(orderId) {
+      const order = getOrders().find((o) => o.id === orderId);
+      if (!order) return;
+
+      const age = getOrderAgeInfo(order);
+      const st = STATUS_META[order.status] || STATUS_META.confirmed;
+      const fullAddress = `${order.governorate}${order.address ? " - " + order.address : ""}`;
+
+      document.getElementById("drawerTitle").textContent = `تفاصيل الأوردر ${order.code}`;
+      document.getElementById("drawerSubtitle").textContent = `${age.label} • تاريخ: ${order.createdAt || "-"}`;
+
+      const body = document.getElementById("rightDrawerBody");
+      body.innerHTML = `
+        ${buildCopyRow("كود الأوردر", order.code)}
+        ${buildCopyRow("اسم العميل", order.customerName)}
+        ${buildCopyRow("رقم التليفون", order.phone)}
+        ${buildCopyRow("العنوان", fullAddress)}
+        ${buildCopyRow("الكمية", `${Number(order.qty || 1)} قطعة`, `${Number(order.qty || 1)} قطعة`)}
+        ${buildCopyRow("السعر", `${Number(order.price || 0)} ج.م`, `${Number(order.price || 0).toLocaleString("ar-EG")} ج.م`)}
+        ${order.notes ? buildCopyRow("الملاحظات", order.notes) : ""}
+
+        <div class="section-box">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <strong>حالة الأوردر والتجهيز</strong>
+            <span class="status-pill ${st.cls}">${st.text}</span>
+          </div>
+          <div class="toggle-group">
+            <button class="btn btn-sm ${order.printed ? "btn-primary" : ""}" onclick="togglePrepFlag('${order.id}', 'printed')">
+              ${order.printed ? "✓ تم الطباعة" : "تم الطباعة"}
+            </button>
+            <button class="btn btn-sm ${order.pressed ? "btn-primary" : ""}" onclick="togglePrepFlag('${order.id}', 'pressed')">
+              ${order.pressed ? "✓ تم الكبس" : "تم الكبس"}
+            </button>
+          </div>
+          <div class="form-group" style="margin-top:10px; margin-bottom:0;">
+            <label>نقل حالة الطلب</label>
+            <select onchange="changeOrderStatus('${order.id}', this.value)">
+              <option value="new" ${order.status === "new" ? "selected" : ""}>طلبات جديدة</option>
+              <option value="confirmed" ${order.status === "confirmed" ? "selected" : ""}>تم التأكيد</option>
+              <option value="preparing" ${order.status === "preparing" ? "selected" : ""}>جاري التجهيز</option>
+              <option value="shipped" ${order.status === "shipped" ? "selected" : ""}>تم الشحن</option>
+              <option value="delivered" ${order.status === "delivered" ? "selected" : ""}>تم التسليم</option>
+              <option value="returned" ${order.status === "returned" ? "selected" : ""}>المرتجعات</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="section-box">
+          <strong>تصميمات المادلية</strong>
+          <div class="design-grid">
+            <div class="design-box">
+              <div>الوش</div>
+              ${order.frontImage ? `<img src="${order.frontImage}" alt="الوش" />` : `<div style="padding:24px 4px;">لا توجد صورة</div>`}
+            </div>
+            <div class="design-box">
+              <div>الضهر</div>
+              ${order.backImage ? `<img src="${order.backImage}" alt="الضهر" />` : `<div style="padding:24px 4px;">لا توجد صورة</div>`}
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex; gap:8px; margin-top:2px;">
+          <button class="btn btn-soft btn-sm" onclick="openEditOrder('${order.id}')">تعديل الأوردر</button>
+          <button class="btn btn-sm" onclick="deleteOrder('${order.id}')">حذف</button>
+        </div>
+      `;
+
+      document.getElementById("rightDrawerBackdrop").classList.add("open");
+    }
+
+    function closeRightDrawer() {
+      document.getElementById("rightDrawerBackdrop").classList.remove("open");
+    }
+
+    function togglePrepFlag(orderId, field) {
+      const orders = getOrders();
+      const idx = orders.findIndex((o) => o.id === orderId);
+      if (idx === -1) return;
+      orders[idx][field] = !orders[idx][field];
+      setOrders(orders);
+      openRightDrawer(orderId);
+    }
+
+    function changeOrderStatus(orderId, nextStatus) {
+      const orders = getOrders();
+      const idx = orders.findIndex((o) => o.id === orderId);
+      if (idx === -1) return;
+      orders[idx].status = nextStatus;
+      setOrders(orders);
+      selectSidebarFilter(nextStatus);
+      openRightDrawer(orderId);
+    }
+
+    function deleteOrder(orderId) {
+      if (!confirm("تأكيد حذف الأوردر؟")) return;
+      const next = getOrders().filter((o) => o.id !== orderId);
+      closeRightDrawer();
+      setOrders(next);
+    }
+
+    function openOrderModal() {
+      draftFrontImage = "";
+      draftBackImage = "";
+      document.getElementById("orderForm").reset();
+      document.getElementById("editOrderId").value = "";
+      document.getElementById("orderModalTitle").textContent = "إضافة أوردر جديد";
+      document.getElementById("inpStatus").value = activeFilter === "all" ? "new" : activeFilter;
+      document.getElementById("orderModalBackdrop").classList.add("open");
+    }
+
+    function openEditOrder(orderId) {
+      const order = getOrders().find((o) => o.id === orderId);
+      if (!order) return;
+      draftFrontImage = order.frontImage || "";
+      draftBackImage = order.backImage || "";
+      document.getElementById("editOrderId").value = order.id;
+      document.getElementById("orderModalTitle").textContent = `تعديل ${order.code}`;
+      document.getElementById("inpCustomerName").value = order.customerName || "";
+      document.getElementById("inpPhone").value = order.phone || "";
+      document.getElementById("inpGovernorate").value = order.governorate || "";
+      document.getElementById("inpAddress").value = order.address || "";
+      document.getElementById("inpQty").value = order.qty || 1;
+      document.getElementById("inpPrice").value = order.price || 0;
+      document.getElementById("inpStatus").value = order.status || "confirmed";
+      document.getElementById("inpNotes").value = order.notes || "";
+      document.getElementById("orderModalBackdrop").classList.add("open");
+    }
+
+    function closeOrderModal() {
+      document.getElementById("orderModalBackdrop").classList.remove("open");
+    }
+
+    function handleImageUpload(event, side) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const maxW = 600;
+          const scale = img.width > maxW ? maxW / img.width : 1;
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          const compressed = canvas.toDataURL("image/jpeg", 0.65);
+          if (side === "front") draftFrontImage = compressed;
+          else draftBackImage = compressed;
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function saveOrder(event) {
+      event.preventDefault();
+      const orders = getOrders();
+      const editId = document.getElementById("editOrderId").value;
+
+      const payload = {
+        customerName: document.getElementById("inpCustomerName").value.trim(),
+        phone: document.getElementById("inpPhone").value.trim(),
+        governorate: document.getElementById("inpGovernorate").value.trim(),
+        address: document.getElementById("inpAddress").value.trim(),
+        qty: Math.max(1, parseInt(document.getElementById("inpQty").value, 10) || 1),
+        price: Math.max(0, parseFloat(document.getElementById("inpPrice").value) || 0),
+        status: document.getElementById("inpStatus").value,
+        notes: document.getElementById("inpNotes").value.trim(),
+        frontImage: draftFrontImage,
+        backImage: draftBackImage
+      };
+
+      if (editId) {
+        const idx = orders.findIndex((o) => o.id === editId);
+        if (idx !== -1) orders[idx] = { ...orders[idx], ...payload };
+        setOrders(orders);
+        selectSidebarFilter(payload.status);
+        closeOrderModal();
+        openRightDrawer(editId);
+      } else {
+        const newOrder = {
+          id: `ord_${Date.now()}`,
+          code: generateNextCode(orders),
+          ...payload,
+          printed: false,
+          pressed: false,
+          createdAt: new Date().toISOString().slice(0, 10)
+        };
+        orders.unshift(newOrder);
+        setOrders(orders);
+        selectSidebarFilter(newOrder.status);
+        closeOrderModal();
+      }
+    }
+
+    function openAccountsModal() {
+      if (getSession().role !== "owner") return;
+      renderStaffList();
+  
+
